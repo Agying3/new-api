@@ -104,6 +104,18 @@ const renderGroupColumn = (text, record, t, groupRatios = {}) => {
       </Tooltip>
     );
   }
+  if (text === 'AutoOpt') {
+    return (
+      <Tooltip
+        content={t('当前分组为 AutoOpt，会自动选择支持当前模型的最低倍率可用分组')}
+        position='top'
+      >
+        <Tag color='green' shape='circle'>
+          {t('最低倍率')}
+        </Tag>
+      </Tooltip>
+    );
+  }
   const ratio = groupRatios[text];
   return (
     <span className='flex items-center gap-1'>

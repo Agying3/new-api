@@ -826,6 +826,9 @@ export function renderGroup(group) {
 }
 
 export function renderRatio(ratio) {
+  if (typeof ratio === 'string') {
+    return <Tag color='green'>{ratio}</Tag>;
+  }
   let color = 'green';
   if (ratio > 5) {
     color = 'red';

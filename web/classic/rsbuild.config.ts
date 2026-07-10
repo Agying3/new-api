@@ -1,5 +1,6 @@
 import path from 'path'
 import { createRequire } from 'module'
+import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { defineConfig, loadEnv } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
@@ -10,6 +11,27 @@ const semiUiDir = path.resolve(
   path.dirname(require.resolve('@douyinfe/semi-ui')),
   '../..',
 )
+
+function findDateFnsV2Dir() {
+  const candidates = [
+    path.resolve(semiUiDir, 'node_modules/date-fns'),
+    path.resolve(__dirname, '../node_modules/date-fns'),
+  ]
+  for (const candidate of candidates) {
+    try {
+      const packageJsonPath = path.join(candidate, 'package.json')
+      const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'))
+      if (String(packageJson.version || '').startsWith('2.')) {
+        return candidate
+      }
+    } catch {
+      // Try the next install layout.
+    }
+  }
+  return path.resolve(__dirname, '../node_modules/date-fns')
+}
+
+const dateFnsDir = findDateFnsV2Dir()
 
 export default defineConfig(({ envMode }) => {
   const env = loadEnv({ mode: envMode, prefixes: ['VITE_'] })
@@ -43,6 +65,7 @@ export default defineConfig(({ envMode }) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
+        'date-fns': dateFnsDir,
         '@douyinfe/semi-ui/dist/css/semi.css': path.resolve(
           semiUiDir,
           'dist/css/semi.css',
