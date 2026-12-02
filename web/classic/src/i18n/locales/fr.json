@@ -3684,6 +3684,10 @@
     "默认折叠侧边栏": "Réduire la barre latérale par défaut",
     "默认测试模型": "Modèle de test par défaut",
     "默认用户消息": "Bonjour",
-    "默认补全倍率": "Taux de complétion par défaut"
+    "默认补全倍率": "Taux de complétion par défaut",
+    "校验 Claude 思考签名": "Vérifier les signatures de réflexion Claude",
+    "回传的 thinking 块签名若被篡改、伪造或非本网关签发，按 Anthropic 官方原文报错拒绝。多实例部署请启用 Redis。": "Rejeter les blocs thinking renvoyés dont la signature a été altérée, falsifiée ou non émise par cette passerelle, avec l'erreur officielle d'Anthropic. Utilisez Redis en déploiement multi-instance.",
+    "思考签名绑定对话": "Lier les signatures de réflexion à la conversation",
+    "签名真实但其之前的系统提示词、工具或更早消息被改动时也拒绝。会压缩历史的客户端可能被拒绝。": "Rejeter aussi une signature authentique si le prompt système, les outils ou les messages précédents ont été modifiés. Les clients qui compactent l'historique peuvent être rejetés."
   }
 }

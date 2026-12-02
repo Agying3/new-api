@@ -96,6 +96,24 @@ jobs:
           MOCK_URL: http://127.0.0.1:18093
         run: python3 -X utf8 scripts/e2e/claude-thinking-signature/e2e_sig_test.py http://127.0.0.1:3000
 
+      - name: Install Playwright
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: UI check of the signature switches (default + classic)
+        env:
+          UI_SHOTS: ui-shots
+        run: python3 -X utf8 scripts/e2e/claude-thinking-signature/ui_switch_test.py http://127.0.0.1:3000
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-shots
+          path: ui-shots
+          if-no-files-found: ignore
+
       - name: Gateway logs
         if: always()
         run: docker logs new-api-e2e 2>&1 | tail -n 200

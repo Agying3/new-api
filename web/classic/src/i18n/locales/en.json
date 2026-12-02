@@ -3832,6 +3832,10 @@
     "默认折叠侧边栏": "Default collapse sidebar",
     "默认测试模型": "Default Test Model",
     "默认用户消息": "Default User Message",
-    "默认补全倍率": "Default completion ratio"
+    "默认补全倍率": "Default completion ratio",
+    "校验 Claude 思考签名": "Verify Claude thinking signatures",
+    "回传的 thinking 块签名若被篡改、伪造或非本网关签发，按 Anthropic 官方原文报错拒绝。多实例部署请启用 Redis。": "Reject replayed thinking blocks whose signature was tampered with, forged, or not issued by this gateway, using the official Anthropic error. Use Redis in multi-instance deployments.",
+    "思考签名绑定对话": "Bind thinking signatures to the conversation",
+    "签名真实但其之前的系统提示词、工具或更早消息被改动时也拒绝。会压缩历史的客户端可能被拒绝。": "Also reject a genuine signature when the system prompt, tools, or earlier messages before it were changed. Clients that compact history may be rejected."
   }
 }

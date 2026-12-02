@@ -209,6 +209,8 @@ const EditChannelModal = (props) => {
     allow_inference_geo: false,
     allow_speed: false,
     claude_beta_query: false,
+    claude_thinking_signature_verify: false,
+    claude_thinking_signature_bind_conversation: false,
     upstream_model_update_check_enabled: false,
     upstream_model_update_auto_sync_enabled: false,
     upstream_model_update_last_check_time: 0,
@@ -909,6 +911,10 @@ const EditChannelModal = (props) => {
             parsedSettings.allow_inference_geo || false;
           data.allow_speed = parsedSettings.allow_speed || false;
           data.claude_beta_query = parsedSettings.claude_beta_query || false;
+          data.claude_thinking_signature_verify =
+            parsedSettings.claude_thinking_signature_verify === true;
+          data.claude_thinking_signature_bind_conversation =
+            parsedSettings.claude_thinking_signature_bind_conversation === true;
           data.upstream_model_update_check_enabled =
             parsedSettings.upstream_model_update_check_enabled === true;
           data.upstream_model_update_auto_sync_enabled =
@@ -1800,6 +1806,13 @@ const EditChannelModal = (props) => {
       }
     }
 
+    // Claude 思考签名校验：所有渠道类型都可用（Anthropic / Bedrock / Vertex / 自定义等）
+    settings.claude_thinking_signature_verify =
+      localInputs.claude_thinking_signature_verify === true;
+    settings.claude_thinking_signature_bind_conversation =
+      settings.claude_thinking_signature_verify &&
+      localInputs.claude_thinking_signature_bind_conversation === true;
+
     settings.upstream_model_update_check_enabled =
       localInputs.upstream_model_update_check_enabled === true;
     settings.upstream_model_update_auto_sync_enabled =
@@ -1845,6 +1858,8 @@ const EditChannelModal = (props) => {
     delete localInputs.allow_inference_geo;
     delete localInputs.allow_speed;
     delete localInputs.claude_beta_query;
+    delete localInputs.claude_thinking_signature_verify;
+    delete localInputs.claude_thinking_signature_bind_conversation;
     delete localInputs.upstream_model_update_check_enabled;
     delete localInputs.upstream_model_update_auto_sync_enabled;
     delete localInputs.upstream_model_update_last_check_time;
@@ -2522,6 +2537,11 @@ const EditChannelModal = (props) => {
 
                   <Form.Switch field='thinking_to_content' label={t('思考内容转换')} checkedText={t('开')} uncheckedText={t('关')} onChange={(value) => handleChannelSettingsChange('thinking_to_content', value)} extraText={t('将 reasoning_content 转换为 <think> 标签拼接到内容中')} />
                   <Form.Switch field='pass_through_body_enabled' label={t('透传请求体')} checkedText={t('开')} uncheckedText={t('关')} onChange={(value) => handleChannelSettingsChange('pass_through_body_enabled', value)} extraText={t('启用请求体透传功能')} />
+
+                  <Form.Switch field='claude_thinking_signature_verify' label={t('校验 Claude 思考签名')} checkedText={t('开')} uncheckedText={t('关')} onChange={(value) => handleChannelOtherSettingsChange('claude_thinking_signature_verify', value)} extraText={t('回传的 thinking 块签名若被篡改、伪造或非本网关签发，按 Anthropic 官方原文报错拒绝。多实例部署请启用 Redis。')} />
+                  {inputs.claude_thinking_signature_verify && (
+                    <Form.Switch field='claude_thinking_signature_bind_conversation' label={t('思考签名绑定对话')} checkedText={t('开')} uncheckedText={t('关')} onChange={(value) => handleChannelOtherSettingsChange('claude_thinking_signature_bind_conversation', value)} extraText={t('签名真实但其之前的系统提示词、工具或更早消息被改动时也拒绝。会压缩历史的客户端可能被拒绝。')} />
+                  )}
 
                   <Form.Input field='proxy' label={t('代理地址')} placeholder={t('例如: socks5://user:pass@host:port')} onChange={(value) => handleChannelSettingsChange('proxy', value)} showClear extraText={t('用于配置网络代理，支持 socks5 协议')} />
 

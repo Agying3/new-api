@@ -4218,6 +4218,10 @@
     "默认折叠侧边栏": "Mặc định thu gọn thanh bên",
     "默认测试模型": "Mô hình kiểm tra mặc định",
     "默认用户消息": "Xin chào",
-    "默认补全倍率": "Tỷ lệ hoàn thành mặc định"
+    "默认补全倍率": "Tỷ lệ hoàn thành mặc định",
+    "校验 Claude 思考签名": "Xác minh chữ ký suy nghĩ Claude",
+    "回传的 thinking 块签名若被篡改、伪造或非本网关签发，按 Anthropic 官方原文报错拒绝。多实例部署请启用 Redis。": "Từ chối khối thinking gửi lại có chữ ký bị sửa, giả mạo hoặc không do gateway này cấp, kèm lỗi chính thức của Anthropic. Dùng Redis khi triển khai nhiều phiên bản.",
+    "思考签名绑定对话": "Ràng buộc chữ ký suy nghĩ với hội thoại",
+    "签名真实但其之前的系统提示词、工具或更早消息被改动时也拒绝。会压缩历史的客户端可能被拒绝。": "Từ chối cả chữ ký thật nếu system prompt, công cụ hoặc tin nhắn trước đó bị thay đổi. Client nén lịch sử có thể bị từ chối."
   }
 }
