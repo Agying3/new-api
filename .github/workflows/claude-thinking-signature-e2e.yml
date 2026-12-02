@@ -1,0 +1,117 @@
+name: Claude thinking signature gate (build + e2e + image)
+
+# Builds the deployable image, runs the thinking-signature replay/tamper e2e suite
+# against it (with a permissive mock upstream that never validates signatures),
+# and only publishes the image to GHCR when the suite passes.
+
+on:
+  push:
+    branches:
+      - feat/claude-thinking-signature
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-thinking-signature-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests + frontend typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Frontend install + typecheck
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          cd default && bun run typecheck
+
+      - name: Go unit tests
+        run: go test ./service/ ./types/ ./dto/ ./relay/common/ -count=1
+
+  image-e2e:
+    name: Build image, e2e, publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version and image name
+        id: meta
+        run: |
+          BRANCH=$(printf '%s' "${GITHUB_REF_NAME}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9_.-]+/-/g')
+          VERSION="${BRANCH}-$(date +'%Y%m%d')-$(git rev-parse --short HEAD)"
+          IMAGE="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')/new-api"
+          echo "$VERSION" > VERSION
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image (load locally)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: new-api:e2e
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Start mock upstream
+        working-directory: scripts/e2e/claude-thinking-signature/mock_upstream
+        run: |
+          go build -o /tmp/claude-mock .
+          MOCK_ADDR=127.0.0.1:18093 nohup /tmp/claude-mock > /tmp/mock.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:18093/hits && exit 0; sleep 1; done
+          cat /tmp/mock.log; exit 1
+
+      - name: Start gateway container (SQLite, no Redis)
+        run: |
+          docker run -d --name new-api-e2e --network host -e TZ=Asia/Shanghai new-api:e2e --port 3000
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/status > /dev/null && exit 0; sleep 2; done
+          docker logs new-api-e2e; exit 1
+
+      - name: Run thinking signature e2e suite
+        env:
+          MOCK_URL: http://127.0.0.1:18093
+        run: python3 -X utf8 scripts/e2e/claude-thinking-signature/e2e_sig_test.py http://127.0.0.1:3000
+
+      - name: Gateway logs
+        if: always()
+        run: docker logs new-api-e2e 2>&1 | tail -n 200
+
+      - name: Publish image to GHCR
+        if: success()
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for TAG in "${{ steps.meta.outputs.branch }}" "${{ steps.meta.outputs.version }}"; do
+            docker tag new-api:e2e "${{ steps.meta.outputs.image }}:$TAG"
+            docker push "${{ steps.meta.outputs.image }}:$TAG"
+          done
+          {
+            echo "### Published image"
+            echo '```'
+            echo "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.branch }}"
+            echo "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

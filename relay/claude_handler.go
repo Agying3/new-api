@@ -31,6 +31,24 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		return types.NewErrorWithStatusCode(fmt.Errorf("invalid request type, expected *dto.ClaudeRequest, got %T", info.Request), types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 	}
 
+	// Thinking signatures are checked against, and recorded with, the body the client
+	// sent, so channel-side rewrites (system prompt, model mapping, overrides) never
+	// change what a signature is bound to.
+	var clientRequestBody []byte
+	if storage, storageErr := common.GetBodyStorage(c); storageErr == nil {
+		clientRequestBody, _ = storage.Bytes()
+	}
+	if info.ChannelOtherSettings.ClaudeThinkingSignatureVerify {
+		if verifyErr := service.VerifyClaudeThinkingSignatures(clientRequestBody, info.ChannelOtherSettings.ClaudeThinkingSignatureBindConversation); verifyErr != nil {
+			return verifyErr
+		}
+	}
+	signatureRecorder := service.NewClaudeThinkingSignatureRecorder(c.Writer, clientRequestBody)
+	c.Writer = signatureRecorder
+	defer func() {
+		c.Writer = signatureRecorder.ResponseWriter
+	}()
+
 	request, err := common.DeepCopy(claudeReq)
 	if err != nil {
 		return types.NewError(fmt.Errorf("failed to copy request to ClaudeRequest: %w", err), types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())

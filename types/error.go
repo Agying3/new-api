@@ -91,6 +91,7 @@ type NewAPIError struct {
 	Err            error
 	RelayError     any
 	skipRetry      bool
+	skipMask       bool
 	recordErrorLog *bool
 	errorType      ErrorType
 	errorCode      ErrorCode
@@ -230,7 +231,7 @@ func (e *NewAPIError) ToClaudeError() ClaudeError {
 			Type:    string(e.errorType),
 		}
 	}
-	if e.errorCode != ErrorCodeCountTokenFailed {
+	if e.errorCode != ErrorCodeCountTokenFailed && !e.skipMask {
 		result.Message = common.MaskSensitiveInfo(result.Message)
 	}
 	if result.Message == "" {
@@ -381,6 +382,15 @@ func IsSkipRetryError(err *NewAPIError) bool {
 func ErrOptionWithSkipRetry() NewAPIErrorOptions {
 	return func(e *NewAPIError) {
 		e.skipRetry = true
+	}
+}
+
+// ErrOptionWithoutMask keeps a gateway-generated message verbatim. Only use it for
+// messages that contain no upstream data: the domain masker would otherwise rewrite
+// official field paths such as "messages.1.content.0" into "***.***.content.0".
+func ErrOptionWithoutMask() NewAPIErrorOptions {
+	return func(e *NewAPIError) {
+		e.skipMask = true
 	}
 }
 

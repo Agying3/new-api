@@ -205,6 +205,8 @@ export const channelFormSchema = z
     allow_speed: z.boolean().optional(), // Anthropic: speed mode control
     claude_beta_query: z.boolean().optional(), // Anthropic: beta query passthrough
     disable_task_polling_sleep: z.boolean().optional(),
+    claude_thinking_signature_verify: z.boolean().optional(),
+    claude_thinking_signature_bind_conversation: z.boolean().optional(),
     // Upstream model update settings (stored in settings JSON)
     upstream_model_update_check_enabled: z.boolean().optional(),
     upstream_model_update_auto_sync_enabled: z.boolean().optional(),
@@ -345,6 +347,8 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   allow_speed: false,
   claude_beta_query: false,
   disable_task_polling_sleep: false,
+  claude_thinking_signature_verify: false,
+  claude_thinking_signature_bind_conversation: false,
   upstream_model_update_check_enabled: false,
   upstream_model_update_auto_sync_enabled: false,
   upstream_model_update_ignored_models: '',
@@ -401,6 +405,8 @@ export function transformChannelToFormDefaults(
   let allowSpeed = false
   let claudeBetaQuery = false
   let disableTaskPollingSleep = false
+  let claudeThinkingSignatureVerify = false
+  let claudeThinkingSignatureBindConversation = false
   let upstreamModelUpdateCheckEnabled = false
   let upstreamModelUpdateAutoSyncEnabled = false
   let upstreamModelUpdateIgnoredModels = ''
@@ -421,6 +427,10 @@ export function transformChannelToFormDefaults(
       allowSpeed = parsed.allow_speed === true
       claudeBetaQuery = parsed.claude_beta_query === true
       disableTaskPollingSleep = parsed.disable_task_polling_sleep === true
+      claudeThinkingSignatureVerify =
+        parsed.claude_thinking_signature_verify === true
+      claudeThinkingSignatureBindConversation =
+        parsed.claude_thinking_signature_bind_conversation === true
       upstreamModelUpdateCheckEnabled =
         parsed.upstream_model_update_check_enabled === true
       upstreamModelUpdateAutoSyncEnabled =
@@ -479,6 +489,9 @@ export function transformChannelToFormDefaults(
     allow_speed: allowSpeed,
     claude_beta_query: claudeBetaQuery,
     disable_task_polling_sleep: disableTaskPollingSleep,
+    claude_thinking_signature_verify: claudeThinkingSignatureVerify,
+    claude_thinking_signature_bind_conversation:
+      claudeThinkingSignatureBindConversation,
     allow_safety_identifier: allowSafetyIdentifier,
     upstream_model_update_check_enabled: upstreamModelUpdateCheckEnabled,
     upstream_model_update_auto_sync_enabled: upstreamModelUpdateAutoSyncEnabled,
@@ -584,6 +597,14 @@ function buildSettingsJSON(formData: ChannelFormValues): string {
 
   settingsObj.disable_task_polling_sleep =
     formData.disable_task_polling_sleep === true
+
+  // Claude thinking signature verification applies to any channel serving
+  // Claude Messages requests (Anthropic, Bedrock, Vertex, custom...).
+  settingsObj.claude_thinking_signature_verify =
+    formData.claude_thinking_signature_verify === true
+  settingsObj.claude_thinking_signature_bind_conversation =
+    settingsObj.claude_thinking_signature_verify === true &&
+    formData.claude_thinking_signature_bind_conversation === true
 
   // Upstream model update settings (for model-fetchable channel types)
   if (MODEL_FETCHABLE_TYPES.has(formData.type)) {

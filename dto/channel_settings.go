@@ -41,6 +41,11 @@ type ChannelOtherSettings struct {
 	DisableStore                          bool                  `json:"disable_store,omitempty"`              // 是否禁用 store 透传（默认允许透传，禁用后可能导致 Codex 无法使用）
 	AllowIncludeObfuscation               bool                  `json:"allow_include_obfuscation,omitempty"`  // 是否允许 stream_options.include_obfuscation 透传（默认过滤以避免关闭流混淆保护）
 	DisableTaskPollingSleep               bool                  `json:"disable_task_polling_sleep,omitempty"` // 是否跳过异步任务轮询间隔
+	// Claude Messages 请求中回传的 thinking 块签名必须是本网关签发过的原样签名，否则按官方原文 400 拒绝。
+	// 用于上游不校验签名（篡改/伪造/跨站回放也 200 放行）的渠道。
+	ClaudeThinkingSignatureVerify bool `json:"claude_thinking_signature_verify,omitempty"`
+	// 在签名校验基础上，要求 thinking 块之前的对话前缀（system、tools、更早的 messages）与签发时一致。
+	ClaudeThinkingSignatureBindConversation bool `json:"claude_thinking_signature_bind_conversation,omitempty"`
 	AwsKeyType                            AwsKeyType            `json:"aws_key_type,omitempty"`
 	UpstreamModelUpdateCheckEnabled       bool                  `json:"upstream_model_update_check_enabled,omitempty"`        // 是否检测上游模型更新
 	UpstreamModelUpdateAutoSyncEnabled    bool                  `json:"upstream_model_update_auto_sync_enabled,omitempty"`    // 是否自动同步上游模型更新
