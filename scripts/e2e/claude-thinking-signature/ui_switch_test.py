@@ -49,16 +49,14 @@ def channel_by_name():
 
 
 def reset_channel():
+    # Re-create the channel so every theme starts from verify=on, bind=off.
     ch = channel_by_name()
-    settings = {"claude_thinking_signature_verify": True}
-    if ch is None:
-        api("POST", "/api/channel/", {"mode": "single", "channel": {
-            "type": 14, "name": CHANNEL, "key": "sk-mock", "base_url": "http://127.0.0.1:18093",
-            "models": CHANNEL, "group": "default", "settings": json.dumps(settings)}})
-        return
-    full = api("GET", f"/api/channel/{ch['id']}")["data"]
-    full["settings"] = json.dumps(settings)
-    api("PUT", "/api/channel/", full)
+    if ch is not None:
+        api("DELETE", f"/api/channel/{ch['id']}")
+    api("POST", "/api/channel/", {"mode": "single", "channel": {
+        "type": 14, "name": CHANNEL, "key": "sk-mock", "base_url": "http://127.0.0.1:18093",
+        "models": CHANNEL, "group": "default",
+        "settings": json.dumps({"claude_thinking_signature_verify": True})}})
 
 
 def stored_flags():
@@ -75,11 +73,23 @@ def switch_for(page, label):
 
 def open_edit(page, theme):
     page.goto(BASE + ("/channels" if theme == "default" else "/console/channel"))
-    row = page.get_by_role("row").filter(has_text=CHANNEL).first
-    expect(row).to_be_visible(timeout=30000)
-    row.get_by_role("button", name=re.compile(r"^Edit$")).first.click()
+    expect(page.get_by_text(CHANNEL, exact=True).first).to_be_visible(timeout=30000)
+    edit = page.locator(
+        f"xpath=//*[normalize-space(text())='{CHANNEL}']"
+        "/ancestor::*[.//button[@aria-label='Edit' or normalize-space(.)='Edit']][1]"
+        "//button[@aria-label='Edit' or normalize-space(.)='Edit']").first
+    edit.click()
     expect(page.get_by_text(VERIFY_LABEL, exact=True)).to_be_visible(timeout=20000)
     page.get_by_text(VERIFY_LABEL, exact=True).scroll_into_view_if_needed()
+
+
+def dump_page(page, theme):
+    print(f"[{theme}] url: {page.url}")
+    try:
+        text = page.locator("body").inner_text(timeout=5000)
+    except Exception as e:
+        text = f"<no body text: {e}>"
+    print(f"[{theme}] page text (first 2500 chars):\n{text[:2500]}")
 
 
 def save(page, theme):
@@ -141,6 +151,7 @@ with sync_playwright() as p:
             check(stored_flags() == (False, False), f"[{theme}] saved verify=false bind=false (got {stored_flags()})")
         except Exception as e:
             page.screenshot(path=f"{SHOTS}/{theme}-error.png", full_page=True)
+            dump_page(page, theme)
             check(False, f"[{theme}] exception: {e}")
         ctx.close()
     browser.close()
